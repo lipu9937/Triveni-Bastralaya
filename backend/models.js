@@ -1,0 +1,7 @@
+const m=require('mongoose'),S=m.Schema,R=(ref)=>({type:S.Types.ObjectId,ref});
+const t={timestamps:true};
+exports.User=m.model('User',new S({name:String,email:{type:String,unique:true,required:true,lowercase:true},passwordHash:String,role:{type:String,enum:['customer','admin'],default:'customer'},isActive:{type:Boolean,default:true}},t));
+exports.Category=m.model('Category',new S({name:{type:String,required:true},slug:{type:String,unique:true},isActive:{type:Boolean,default:true}},t));
+exports.Product=m.model('Product',new S({name:{type:String,required:true},slug:{type:String,unique:true},description:String,category:R('Category'),brand:String,images:[String],price:{type:Number,required:true,min:0},salePrice:{type:Number,min:0},variants:[{size:String,color:String,sku:String,stock:{type:Number,min:0,default:0}}],isFeatured:Boolean,isActive:{type:Boolean,default:true}},t));
+exports.Cart=m.model('Cart',new S({user:{...R('User'),unique:true},items:[{product:R('Product'),sku:String,quantity:{type:Number,min:1}}]},t));
+exports.Order=m.model('Order',new S({orderNumber:{type:String,unique:true},user:R('User'),items:[{product:R('Product'),name:String,sku:String,size:String,color:String,price:Number,quantity:Number}],shippingAddress:Object,subtotal:Number,shippingCharge:Number,totalAmount:Number,paymentMethod:String,paymentStatus:{type:String,default:'Pending'},orderStatus:{type:String,default:'Order Placed'},razorpayOrderId:String,razorpayPaymentId:String,stockRestored:Boolean,statusHistory:[{status:String,at:Date,by:String}]},t));
