@@ -1,7 +1,18 @@
 require('dotenv').config();
 const express=require('express'),mongoose=require('mongoose'),cors=require('cors'),helmet=require('helmet'),rateLimit=require('express-rate-limit'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),crypto=require('crypto');
 const {User,Category,Product,Cart,Order}=require('./models');
-const app=express();app.use(helmet({contentSecurityPolicy:false}),cors({origin:process.env.CLIENT_URL||true}),express.json());
+// const app=express();app.use(helmet({contentSecurityPolicy:false}),cors({origin:process.env.CLIENT_URL||true}),express.json());
+const app = express();
+
+// Render reverse proxy configuration
+app.set('trust proxy', 1);
+
+app.use(
+    helmet({ contentSecurityPolicy: false }),
+    cors({ origin: process.env.CLIENT_URL || true }),
+    express.json()
+);
+
 const rz=process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET?new(require('razorpay'))({key_id:process.env.RAZORPAY_KEY_ID,key_secret:process.env.RAZORPAY_KEY_SECRET}):null;
 const ah=f=>(q,s,n)=>Promise.resolve(f(q,s,n)).catch(n);
 const sign=u=>jwt.sign({id:u._id},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN||'7d'});
@@ -115,4 +126,20 @@ const connect=async()=>{let uri=process.env.MONGO_URI||'mongodb://127.0.0.1:2701
  catch(e){if(!/127\.0\.0\.1|localhost/.test(uri))throw e;
   console.log('Local MongoDB not found - starting the built-in database instead (first run downloads MongoDB, ~100 MB; data is kept in backend/.data).');
   await mongoose.disconnect().catch(()=>{});await mongoose.connect(await embedded())}};
-connect().then(()=>require('./bootstrap')()).then(()=>app.listen(process.env.PORT||5000,()=>console.log('API running on http://localhost:'+(process.env.PORT||5000)))).catch(e=>{console.error('Startup failed:',e.message);process.exit(1)});
+// connect().then(()=>require('./bootstrap')()).then(()=>app.listen(process.env.PORT||5000,()=>console.log('API running on http://localhost:'+(process.env.PORT||5000)))).catch(e=>{console.error('Startup failed:',e.message);process.exit(1)});
+
+const PORT = process.env.PORT || 5000;
+
+connect()
+    .then(() => require('./bootstrap')())
+    .then(() => {
+        app.listen(PORT, '0.0.0.0', () => {
+            console.log(`API running on port ${PORT}`);
+        });
+    })
+    .catch(error => {
+        console.error('Startup failed:', error);
+        process.exit(1);
+    });
+
+
